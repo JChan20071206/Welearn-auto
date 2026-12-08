@@ -1,0 +1,41 @@
+# 依赖
+node_modules/
+.pkg-cache/
+
+# 构建产物 / 可执行文件（用 GitHub Releases 分发，不进仓库）
+build/
+dist/
+release/
+*.exe
+
+# 运行期个人数据
+config.json
+logs/
+profile/
+webview2-data/
+
+# data/ 里只保留答案库（构建时要读），其余都是本机运行记录
+data/done.json
+data/queue.json
+data/status-rows.json
+data/day-tally.json
+data/pending.json
+data/pending-objective.json
+data/scan.json
+data/harvest.json
+data/answers-objective.todo.md
+
+# 自检生成的报告
+selftest-report.txt
+tools/selftest-report.txt
+tools/sysu-login-state.json
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+
+# WorkBuddy 会话数据
+.workbuddy/

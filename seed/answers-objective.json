@@ -1,0 +1,94 @@
+[
+ {
+  "unit": 3,
+  "section": "H. Watch for Humor",
+  "type": "choice",
+  "stem": "Excerpt 1",
+  "options": [
+   "",
+   ""
+  ],
+  "answer": ""
+ },
+ {
+  "unit": 3,
+  "section": "H. Watch for Humor",
+  "type": "choice",
+  "stem": "Excerpt 2",
+  "options": [
+   "",
+   ""
+  ],
+  "answer": ""
+ },
+ {
+  "unit": 3,
+  "section": "H. Watch for Humor",
+  "type": "choice",
+  "stem": "Excerpt 3",
+  "options": [
+   "",
+   ""
+  ],
+  "answer": ""
+ },
+ {
+  "unit": 3,
+  "section": "H. Watch for Humor",
+  "type": "choice",
+  "stem": "Excerpt 4",
+  "options": [
+   "",
+   ""
+  ],
+  "answer": ""
+ },
+ {
+  "unit": 3,
+  "section": "H. Watch for Humor",
+  "type": "choice",
+  "stem": "Excerpt 5",
+  "options": [
+   "",
+   ""
+  ],
+  "answer": ""
+ },
+ {
+  "unit": 8,
+  "section": "Exercise G",
+  "type": "choice",
+  "stem": "Video Player is loading.Current Time 0:00/Duration 3:44Loaded: 0%Progress: 0%Stream Type LIVERemaining Time -3:44 1.5x1.25x1x, selected0.75x1xChaptersdescriptions off, selectedsubtitles settings, opens subtitles settings dialogsubtitles off, selectedThis is a modal window.Beginning of dialog window.",
+  "options": [
+   "By discussing them with Dubner.",
+   "By creating podcasts to discuss them with the public.",
+   "By using the kinds of statistical analyses developed and employed by economists.",
+   "By using the kinds of statistical analyses developed and employed by Dubner."
+  ],
+  "answer": ""
+ },
+ {
+  "unit": 3,
+  "section": "H. Watch for Humor",
+  "type": "choice",
+  "stem": "Video Player is loading.Play VideoPlayMuteCurrent Time 0:00/Duration 2:30Loaded: 0%Progress: 0%Stream Type LIVERemaining Time -0:00 Playback Rate1xChaptersChaptersDescriptionsdescriptions off, selectedSubtitlessubtitles settings, opens subtitles settings dialogsubtitles off, selectedAudio TrackFullscreenThis is a modal window.Beginning of dialog window. Escape will cancel and close the window.TextColorWhiteBlackRedGreenBlueYellowMagentaCyanTransparencyOpaqueSemi-TransparentBackgroundColorBlackWhiteRedGreenBlueYellowMagentaCyanTransparencyOpaqueSemi-TransparentTransparentWindowColorBlackWhiteRedGreenBlueYellowMagentaCyanTransparencyTransparentSemi-TransparentOpaqueFont Size50%75%100%125%150%175%200%300%400%Text Edge StyleNoneRaisedDepressedUniformDropshadowFont FamilyProportional Sans-SerifMonospace Sans-SerifProportional SerifMonospace SerifCasualScriptSmall CapsReset restore all settings to the default valuesDoneClose Modal DialogEnd of dialog window. Sirolli Says Something Humorous Sirolli Says Something Humorously Excerpt 1 Answers will vary. (e.g. Something Humorous) Excerpt 2 Answers will vary. (e.g. Both) Excerpt 3 Answers will vary. (e.g. Both) Excerpt 4 Answers will vary. (e.g. Both) Excerpt 5 Answers will vary. (e.g. Both)",
+  "options": [
+   "",
+   ""
+  ],
+  "answer": ""
+ },
+ {
+  "unit": 8,
+  "section": "Exercise G",
+  "type": "choice",
+  "stem": "Video Player is loading.Play VideoPlayMuteCurrent Time 0:00/Duration 3:44Loaded: 0%Progress: 0%Stream Type LIVERemaining Time -3:44 Playback Rate1.5x1.25x1x, selected0.75x1xChaptersChaptersDescriptionsdescriptions off, selectedSubtitlessubtitles settings, opens subtitles settings dialogsubtitles off, selectedAudio TrackThis is a modal window.Beginning of dialog window. Escape will cancel and close the window.TextColorWhiteBlackRedGreenBlueYellowMagentaCyanTransparencyOpaqueSemi-TransparentBackgroundColorBlackWhiteRedGreenBlueYellowMagentaCyanTransparencyOpaqueSemi-TransparentTransparentWindowColorBlackWhiteRedGreenBlueYellowMagentaCyanTransparencyTransparentSemi-TransparentOpaqueFont Size50%75%100%125%150%175%200%300%400%Text Edge StyleNoneRaisedDepressedUniformDropshadowFont FamilyProportional Sans-SerifMonospace Sans-SerifProportional SerifMonospace SerifCasualScriptSmall CapsReset restore all settings to the default valuesDoneClose Modal DialogEnd of dialog window. By discussing them with Dubner. By creating podcasts to discuss them with the public. By using the kinds of statistical analyses developed and employed by economists. By using the kinds of statistical analyses developed and employed by Dubner. A film. A web page. A book. A magazine. Many of the conclusions Levitt and Dubner reach go against conventional wisdom. Most of the conclusions Levitt and Dubner reach are popular with the public. Their work is boring and difficult to understand. Their work is done based on common sense. It helps you earn much more money. It is not worth it to learn any foreign language. It will not give you much of a return if your mother tongue is English. It can give you a ten percent increase in income.",
+  "options": [
+   "By discussing them with Dubner.",
+   "By creating podcasts to discuss them with the public.",
+   "By using the kinds of statistical analyses developed and employed by economists.",
+   "By using the kinds of statistical analyses developed and employed by Dubner."
+  ],
+  "answer": ""
+ }
+]

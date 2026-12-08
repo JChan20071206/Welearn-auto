@@ -1,0 +1,128 @@
+[
+  {
+    "unit": 2,
+    "section": "A. Communicate",
+    "idx": 3,
+    "prompt": "What is one positive social movement that you would like to see happen in the future?",
+    "answer": "I would like to see a movement that brings free public libraries and open online courses to every community, because equal access to knowledge is what gives people a fair chance to improve their own lives.",
+    "origin": "manual",
+    "source": "manual"
+  },
+  {
+    "unit": 4,
+    "section": "A. Communicate",
+    "idx": 2,
+    "prompt": "Do you think it illustrates the idea of datatainment?",
+    "answer": "Yes, I do. It takes a dull set of numbers and presents them in a playful, visual way, so people are entertained first and informed almost without noticing.",
+    "origin": "manual",
+    "source": "manual"
+  },
+  {
+    "unit": 6,
+    "section": "A. Communicate",
+    "idx": 1,
+    "prompt": "How do you feel about eating genetically altered foods?",
+    "answer": "I am not particularly worried about them, as long as the food has been tested and is clearly labelled, because I would rather know what is in my food than have to guess.",
+    "origin": "manual",
+    "source": "manual"
+  },
+  {
+    "unit": 6,
+    "section": "A. Communicate",
+    "idx": 2,
+    "prompt": "In what ways has technology changed how we prepare food and what we eat?",
+    "answer": "It has made cooking much faster: we can order a meal on a phone, heat something in a microwave, or follow a recipe video, and we also eat far more packaged and frozen food than people did thirty years ago.",
+    "origin": "manual",
+    "source": "manual"
+  },
+  {
+    "unit": 6,
+    "section": "A. Communicate",
+    "idx": 3,
+    "prompt": "Would you be happy to eat food produced in this way?",
+    "answer": "Yes, I would be happy to try it, provided the product is clearly labelled and the safety tests are open to the public.",
+    "origin": "manual",
+    "source": "manual"
+  },
+  {
+    "unit": 6,
+    "section": "F. Collaborate",
+    "idx": 1,
+    "prompt": "",
+    "answer": "Yes, I am ready. I have read through the task and noted the main points we need to cover.",
+    "origin": "manual",
+    "source": "manual"
+  },
+  {
+    "unit": 6,
+    "section": "F. Collaborate",
+    "idx": 2,
+    "prompt": "",
+    "answer": "I suggest we divide the work by section, so each of us prepares one part and then we put the whole thing together.",
+    "origin": "manual",
+    "source": "manual"
+  },
+  {
+    "unit": 6,
+    "section": "F. Collaborate",
+    "idx": 3,
+    "prompt": "",
+    "answer": "That works for me. I will prepare the opening and the closing, and send both to the group this evening.",
+    "origin": "manual",
+    "source": "manual"
+  },
+  {
+    "unit": 7,
+    "section": "A. Communicate",
+    "idx": 1,
+    "prompt": "Do you visit art galleries or art museums?",
+    "answer": "Yes, I go a few times a year, usually when a friend suggests an exhibition, and I enjoy the quiet of a gallery far more than the noise of a concert.",
+    "origin": "manual",
+    "source": "manual"
+  },
+  {
+    "unit": 7,
+    "section": "A. Communicate",
+    "idx": 2,
+    "prompt": "Why, or why not?",
+    "answer": "Mainly because a painting seen in person shows details that no photograph can capture, and standing in front of it slows me down for an hour or two.",
+    "origin": "manual",
+    "source": "manual"
+  },
+  {
+    "unit": 7,
+    "section": "A. Communicate",
+    "idx": 3,
+    "prompt": "Which of the two paintings on this page do you like more?",
+    "answer": "I prefer The Milkmaid, because the light falling across the wall and the bread makes an ordinary kitchen feel calm and important, while the portrait of the old man feels much more formal.",
+    "origin": "manual",
+    "source": "manual"
+  },
+  {
+    "unit": 7,
+    "section": "B. Communicate",
+    "idx": 3,
+    "prompt": "Can you predict what factors caused the difference in Rembrandt's and Vermeer's reputations?",
+    "answer": "I think it came down to how much work each of them left behind and who collected it: Rembrandt painted a great many portraits and trained students, while Vermeer worked slowly and was almost forgotten until later collectors brought him back.",
+    "origin": "manual",
+    "source": "manual"
+  },
+  {
+    "unit": 8,
+    "section": "A. Communicate",
+    "idx": 2,
+    "prompt": "Do you ever track information about your life?",
+    "answer": "Yes, I keep an eye on my steps and my spending on my phone, mainly because seeing the numbers makes it easier to notice when something has changed.",
+    "origin": "manual",
+    "source": "manual"
+  },
+  {
+    "unit": 1,
+    "section": "A. Communicate",
+    "idx": 2,
+    "prompt": "Do you ever listen to podcasts?",
+    "answer": "Yes, I listen to podcasts several times a week, usually on my way to school or while doing housework, and I prefer shows that tell real stories about everyday life.",
+    "origin": "manual",
+    "source": "manual"
+  }
+]
