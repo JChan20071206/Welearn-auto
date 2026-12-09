@@ -1,11 +1,22 @@
 # AutoLearn — WElearn 自动学习助手
 
 > **原作者：sysu2026 级 馒头**
-> **二次开发：JChan**（v2.0 → v2.2：界面重构、账号区、进度视图常驻、稳定性收口、打勾表格题等）
+> **二次开发：JChan**（v2.0 → v2.3：界面重构、账号区、进度视图常驻、稳定性收口、打勾表格题、刷完自动补学时等）
 
 把 welearn（sflep）课程目录里未完成的学习项逐条打开：自动播放音视频、自动填写并提交客观题（选择 / 判断 / 填空 / 配对 / 下拉 / 打勾表格），问答题按答案库作答。处理完回目录继续下一项，**不设时间上限**，点「开始」就一路刷到所选单元没有可做的题为止。
 
 界面是本机上的一个独立窗口（操作盘 / 运行过程 / 进度视图 / 日志），不再用黑窗口菜单，运行过程也不往屏幕上刷命令。
+
+---
+
+## ⬇ 下载
+
+**[AutoLearn.exe（最新版，双击即用）](https://github.com/JChan20071206/Welearn-auto/releases/latest/download/AutoLearn.exe)**
+
+链接永远指向最新版，不需要关心版本号；历史版本与命令行版见 [Releases](https://github.com/JChan20071206/Welearn-auto/releases)。
+
+免安装：把 exe 放到任意有写权限的目录（例如 `D:\AutoLearn`），双击运行。
+不需要装 Node.js / Python / .NET / VC++ 运行库；首次运行会在同目录生成 `config.json`、`data\`、`logs\`、`profile\`。
 
 ---
 
@@ -46,7 +57,7 @@
 
 ### 方式一：直接用 exe（推荐）
 
-1. 把压缩包解压到任意有写权限的目录，例如 `D:\AutoLearn`
+1. [下载 AutoLearn.exe](https://github.com/JChan20071206/Welearn-auto/releases/latest/download/AutoLearn.exe)，放到任意有写权限的目录，例如 `D:\AutoLearn`
 2. 双击 `AutoLearn.exe` → 弹出界面窗口
 3. 首次使用先登录：点左栏「登录学习平台」，在弹出的学习浏览器里登录一次
    （登录态保存在 `profile/`，以后免登录）
