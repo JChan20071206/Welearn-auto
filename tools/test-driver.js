@@ -67,6 +67,16 @@ const cfg = require(path.join(SRC, 'config')).cfg;
 cfg.loginWaitSeconds = 3;
 const driver = require(path.join(SRC, 'driver'));
 
+// v2.3 补学时阶段用假模块，避免回归里真的去驱动浏览器
+const studyPath = require.resolve(path.join(SRC, 'study'));
+let studyCalled = 0, studyArgs = null;
+require.cache[studyPath] = {
+  id: studyPath, filename: studyPath, loaded: true, exports: {
+    fmt: s => Math.round(s) + 's',
+    farmTime: async (o) => { studyCalled++; studyArgs = o; return { per: null, reached: true, gained: 0 }; }
+  }
+};
+
 const row = (unit, sco, done, text) => ({ unit, idx: 0, sco, icon: done ? 'fa fa-check-circle-o' : 'fa fa-circle', text: text || sco });
 
 (async () => {
@@ -87,7 +97,7 @@ const row = (unit, sco, done, text) => ({ unit, idx: 0, sco, icon: done ? 'fa fa
     if (v === 1) return state.rows.map(r => Object.assign({}, r));
     return [row(1, 'ITEM-a'), row(1, 'ITEM-b', true), row(1, 'ITEM-c', true)];
   };
-  const code = await driver.runBatch({ units: [1] });
+  const code = await driver.runBatch({ units: [1], study: true });
   const st = driver.getState();
   assert.equal(code, 0, '正常批次应返回 0');
   assert.equal(st.running, false, '批次结束后 running 必须复位');
@@ -95,6 +105,10 @@ const row = (unit, sco, done, text) => ({ unit, idx: 0, sco, icon: done ? 'fa fa
   assert.equal(st.total, 4, '补刷后总数应变成 4（3 + 补回 1）');
   assert.equal(st.items.length, 4, '应处理 4 次（含补刷）');
   console.log('A 通过：补刷一次，running 复位，total=' + st.total + ' items=' + st.items.length);
+  assert.equal(studyCalled, 1, 'A 场景应进入补学时阶段（study 开关为 true）');
+  assert.equal(studyArgs.targetMin, 60, '补学时目标应为 60 分钟');
+  assert.equal(st.phase, 'idle', '补学时结束后 phase 应复位');
+  console.log('A2 通过：刷完自动进入补学时阶段，targetMin=' + studyArgs.targetMin);
 
   // B) 目录读取抛异常：不能卡在「运行中」
   state.rows = [row(1, 'ITEM-a')];
@@ -102,7 +116,7 @@ const row = (unit, sco, done, text) => ({ unit, idx: 0, sco, icon: done ? 'fa fa
   require.cache[require.resolve(path.join(SRC, 'catalog'))].exports.dumpRows = async () => {
     throw new Error('fetch failed: 目录挂了');
   };
-  const code2 = await driver.runBatch({ units: [1] });
+  const code2 = await driver.runBatch({ units: [1], study: false });
   const st2 = driver.getState();
   assert.equal(st2.running, false, '异常批次结束后 running 必须复位');
   assert.ok(/异常中止|未读取到/.test(st2.stopReason), '应带停止原因，实际：' + st2.stopReason);
@@ -110,7 +124,7 @@ const row = (unit, sco, done, text) => ({ unit, idx: 0, sco, icon: done ? 'fa fa
 
   // C) 目录为空：明确中止且复位
   require.cache[require.resolve(path.join(SRC, 'catalog'))].exports.dumpRows = async () => [];
-  const code3 = await driver.runBatch({ units: [1] });
+  const code3 = await driver.runBatch({ units: [1], study: false });
   const st3 = driver.getState();
   assert.equal(code3, 1);
   assert.equal(st3.running, false);
@@ -120,7 +134,7 @@ const row = (unit, sco, done, text) => ({ unit, idx: 0, sco, icon: done ? 'fa fa
   // D) 登录失败：不进入刷题
   require.cache[require.resolve(path.join(SRC, 'catalog'))].exports.loggedIn = async () => false;
   require.cache[require.resolve(path.join(SRC, 'catalog'))].exports.dumpRows = async () => state.rows;
-  const code4 = await driver.runBatch({ units: [1] });
+  const code4 = await driver.runBatch({ units: [1], study: false });
   const st4 = driver.getState();
   assert.equal(code4, 1);
   assert.equal(st4.running, false);

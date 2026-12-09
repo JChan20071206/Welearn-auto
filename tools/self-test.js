@@ -100,6 +100,11 @@ T('ui-html 账号面板（登录/课程/退出）', () => /id="btnLogin"/.test(S
 T('ui-html 热力图与自然停留', () => /id="heat"/.test(String(HTML)) && /id="natural"/.test(String(HTML)) ? 'ok' : false);
 T('ui-html 进度视图常驻且只有刷新', () => !/id="btnHeat"/.test(String(HTML)) && !/id="heatClose"/.test(String(HTML)) && /id="heatRefresh"/.test(String(HTML)) && !/id="heat" hidden/.test(String(HTML)) ? 'ok' : false);
 T('ui-html 无下划线文字按钮', () => !/text-decoration:underline/.test(String(HTML)) ? 'ok' : false);
+T('ui 开始按钮下有补学时说明与开关', () => /id="autoStudy"/.test(String(HTML)) && /刷完自动补学时/.test(String(HTML)) && /id="studyTargetTxt"/.test(String(HTML)) ? 'ok' : false);
+const studySrc = fs.readFileSync('src/study.js', 'utf8');
+T('study 模块只停留不提交', () => /farmTime/.test(studySrc) && !/textContent\.trim\(\)==='Submit'/.test(studySrc) ? 'ok' : false);
+const drvSrc2 = fs.readFileSync('src/driver.js', 'utf8');
+T('driver 刷完后自动补学时', () => /topUpStudy/.test(drvSrc2) && /require\('\.\/study'\)/.test(drvSrc2) ? 'ok' : false);
 
 // ---------- D2. v1.9 功能接线（静态检查） ----------
 const cdp = require('../src/cdp');

@@ -129,6 +129,12 @@ aside{background:var(--panel);border-right:1px solid var(--line);overflow:auto;p
 
 /* 主操作 */
 .acts{display:grid;grid-template-columns:1fr auto;gap:9px;margin-top:4px}
+/* v2.3 开始按钮下方：补学说明 */
+.actnote{margin:9px 0 0;padding:9px 11px;border-radius:9px;background:#f6f7f8;border:1px solid #eceef0;
+  font-size:11.5px;line-height:1.6;color:#6b7076}
+.actnote b{color:#3d4247;font-weight:600}
+.actnote .sw{display:flex;align-items:center;gap:6px;margin-bottom:4px;color:#3d4247;font-size:12px;font-weight:550;cursor:pointer}
+.actnote .sw input{width:14px;height:14px;accent-color:#2b2e32;margin:0;cursor:pointer}
 .btn{height:38px;border-radius:9px;border:1px solid transparent;font-size:13px;font-weight:550;
   display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 15px;
   transition:background .15s,color .15s,border-color .15s,box-shadow .15s}
@@ -291,7 +297,7 @@ td.idx{color:var(--faint);font-variant-numeric:tabular-nums;text-align:right}
       </svg>
     </div>
     <div class="brand">AutoLearn</div>
-    <div class="vtag" id="ver">v2.2</div>
+    <div class="vtag" id="ver">v2.3</div>
     <div class="hright">
       <button class="linkish" id="btnHelp">新手引导</button>
       <div class="clock" id="clock"></div>
@@ -367,6 +373,11 @@ td.idx{color:var(--faint);font-variant-numeric:tabular-nums;text-align:right}
     <div class="acts">
       <button class="btn btn-primary" id="btnStart">开始刷题 <kbd>Enter</kbd></button>
       <button class="btn btn-danger" id="btnStop" disabled>终止</button>
+    </div>
+    <div class="actnote">
+      <label class="sw"><input type="checkbox" id="autoStudy" checked><span>刷完自动补学时</span></label>
+      点「开始刷题」后先一刷到底，再自动把每个单元的学习时长补到
+      <b id="studyTargetTxt">60</b> 分钟（补学时只打开学习页停留，不提交、不改成绩，可随时终止）
     </div>
   </aside>
 
@@ -448,7 +459,7 @@ td.idx{color:var(--faint);font-variant-numeric:tabular-nums;text-align:right}
     <ol class="obsteps">
       <li><span class="n">1</span><span><b>登录</b>点「登录学习平台」，在弹出的窗口里登录一次</span></li>
       <li><span class="n">2</span><span><b>选课</b>登录成功后课程会自动列出，点自己那门</span></li>
-      <li><span class="n">3</span><span><b>开始</b>选好单元，点「开始刷题」，一刷到底</span></li>
+      <li><span class="n">3</span><span><b>开始</b>选好单元，点「开始刷题」：先把题刷完，再自动把学习时长补到 60 分钟/单元</span></li>
     </ol>
     <div class="dacts">
       <button class="btn btn-ghost" id="obClose">知道了</button>
@@ -540,6 +551,7 @@ td.idx{color:var(--faint);font-variant-numeric:tabular-nums;text-align:right}
     $('natural').disabled = on;
     $('natMin').disabled = on;
     $('natMax').disabled = on;
+    $('autoStudy').disabled = on;
     var i, els;
     els = document.querySelectorAll('#unitChips button');
     for (i = 0; i < els.length; i++) els[i].disabled = on;
@@ -581,7 +593,7 @@ td.idx{color:var(--faint);font-variant-numeric:tabular-nums;text-align:right}
     $('pct').textContent = pct + '%';
 
     var badge = $('nowBadge'), name = $('curName');
-    if (S.current){ badge.textContent = '正在处理'; name.textContent = S.current.name; }
+    if (S.current){ badge.textContent = S.phase === 'study' ? '补学时' : '正在处理'; name.textContent = S.current.name; }
     else if (running){ badge.textContent = S.phase === 'preparing' ? '准备中' : '收尾中'; name.textContent = '正在准备浏览器与目录…'; }
     else if (total){ badge.textContent = '本轮结束'; name.textContent = S.stopReason || '共处理 ' + items.length + ' 项'; }
     else { badge.textContent = '待开始'; name.textContent = S.stopReason || '点「开始刷题」'; }
@@ -714,6 +726,13 @@ td.idx{color:var(--faint);font-variant-numeric:tabular-nums;text-align:right}
     try { window.localStorage.setItem('autolearn.natural', on ? '1' : '0'); } catch (e) {}
   }
   $('natural').onchange = function(){ setNatural(this.checked); };
+
+  // v2.3 刷完自动补学时
+  function setAutoStudy(on){
+    $('autoStudy').checked = !!on;
+    try { window.localStorage.setItem('autolearn.study', on ? '1' : '0'); } catch (e) {}
+  }
+  $('autoStudy').onchange = function(){ setAutoStudy(this.checked); };
 
   // ---------- v2.2 账号：登录 → 自动列出课程 → 退出登录 ----------
   var sessionBusy = false;
@@ -896,7 +915,8 @@ td.idx{color:var(--faint);font-variant-numeric:tabular-nums;text-align:right}
       settle: Number($('settle').value) >= 0 ? Number($('settle').value) : 5,
       natural: $('natural').checked,
       naturalMin: Number($('natMin').value) || 15,
-      naturalMax: Number($('natMax').value) || 240
+      naturalMax: Number($('natMax').value) || 240,
+      study: $('autoStudy').checked
     };
     try { window.localStorage.setItem('autolearn.cfg', JSON.stringify(body)); } catch (e) {}
     $('btnStart').disabled = true;
@@ -960,6 +980,8 @@ td.idx{color:var(--faint);font-variant-numeric:tabular-nums;text-align:right}
     }).catch(function(){ setAccount(false); });
     setMode(c.mode || 'both');
     setNatural(!!c.natural);
+    setAutoStudy(c.autoStudy !== false);
+    if (c.studyTarget) $('studyTargetTxt').textContent = c.studyTarget;
     var cfgUnits = c.units || [1,2,3,4,5];
     var seenUnits = ((d.state && d.state.unitsProgress) || []).map(function(p){ return p.unit; });
     ensureUnitChips(Math.max.apply(null, cfgUnits.concat(seenUnits, [UNIT_MAX])));
@@ -969,6 +991,8 @@ td.idx{color:var(--faint);font-variant-numeric:tabular-nums;text-align:right}
       if (savedMode) setMode(savedMode);
       var savedNatural = window.localStorage.getItem('autolearn.natural');
       if (savedNatural != null) setNatural(savedNatural === '1');
+      var savedStudy = window.localStorage.getItem('autolearn.study');
+      if (savedStudy != null) setAutoStudy(savedStudy === '1');
       var savedUnits = JSON.parse(window.localStorage.getItem('autolearn.units') || 'null');
       if (savedUnits && savedUnits.length) chipsOn(savedUnits);
       var saved = JSON.parse(window.localStorage.getItem('autolearn.cfg') || 'null');

@@ -24,6 +24,8 @@ data/pending-objective.json
 data/scan.json
 data/harvest.json
 data/answers-objective.todo.md
+data/study-farm.log
+data/study-stop
 
 # 自检生成的报告
 selftest-report.txt

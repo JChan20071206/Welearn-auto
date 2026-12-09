@@ -57,6 +57,8 @@ function snapshot() {
       natural: cfg.naturalMode,
       naturalMin: cfg.naturalMinSec,
       naturalMax: cfg.naturalMaxSec,
+      autoStudy: cfg.autoStudyTime !== false,
+      studyTarget: cfg.studyTargetMinutes,
       onboarded: !!cfg.onboarded
     },
     bank: bank,
@@ -98,6 +100,11 @@ async function actStart(body) {
   if (body.natural != null) opts.natural = !!body.natural;
   if (body.naturalMin != null && Number(body.naturalMin) > 0) opts.naturalMin = Number(body.naturalMin);
   if (body.naturalMax != null && Number(body.naturalMax) > 0) opts.naturalMax = Number(body.naturalMax);
+  // v2.3 刷完是否自动补学时（界面开关，默认开）
+  if (body.study != null) {
+    opts.study = !!body.study;
+    try { saveConfig({ autoStudyTime: !!body.study }); } catch (e) { }
+  }
 
   busy = true;
   // 不 await：立刻把控制权交回界面，进度通过事件流推送

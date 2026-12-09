@@ -18,7 +18,7 @@ const PROFILE = path.join(ROOT, 'profile');
 
 for (const d of [DATA, LOGS, PROFILE]) { try { fs.mkdirSync(d, { recursive: true }); } catch (e) { } }
 
-const VERSION = '2.2';
+const VERSION = '2.3';
 
 const DEFAULTS = {
   // v2.1 分发版不再写死某人的课程/班级：首次运行由界面「扫描课程」选择后写回 config.json
@@ -57,7 +57,12 @@ const DEFAULTS = {
   maxItemsPerDay: 0,      // 单日最多处理题数
   stopAtPercent: 0,       // 平台进度达到该百分比后停止（按所选单元合计）
   // v1.9 日志保留天数（按天滚动，超期自动清理）
-  logKeepDays: 14
+  logKeepDays: 14,
+  // v2.3 刷完自动补学时：题目刷完后自动把每个单元的平台「学习时长」补到目标分钟数
+  //（平台的学习时长 = 单元内各项「用时」之和，满 60 分钟封顶；只打开页面停留，不提交、不改成绩）
+  autoStudyTime: true,
+  studyTargetMinutes: 60,
+  studySliceSeconds: 150
 };
 
 function normMode(v) {
@@ -99,6 +104,10 @@ function load() {
   out.maxItemsPerDay = Math.max(0, Math.round(Number(out.maxItemsPerDay) || 0));
   out.stopAtPercent = Math.min(100, Math.max(0, Math.round(Number(out.stopAtPercent) || 0)));
   out.logKeepDays = Math.max(1, Math.round(Number(out.logKeepDays) || 14));
+  // v2.3 补学时
+  out.autoStudyTime = out.autoStudyTime !== false;
+  out.studyTargetMinutes = Math.min(600, Math.max(1, Math.round(Number(out.studyTargetMinutes) || 60)));
+  out.studySliceSeconds = Math.min(1800, Math.max(30, Math.round(Number(out.studySliceSeconds) || 150)));
   return out;
 }
 

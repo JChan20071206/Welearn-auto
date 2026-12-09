@@ -55,7 +55,7 @@ function saveMode(m) {
   cfg.answerMode = m;
 }
 
-const HELP = `自动学习助手 v2.2
+const HELP = `自动学习助手 v${require('./config').VERSION}
 
 双击 AutoLearn.exe 直接打开图形界面（操作盘 / 运行过程 / 日志 三块分开）。
 AutoLearn.exe 没有控制台，要敲命令请改用 AutoLearn-cli.exe（参数完全相同）。
@@ -85,6 +85,11 @@ AutoLearn.exe 没有控制台，要敲命令请改用 AutoLearn-cli.exe（参数
   AutoLearn-cli.exe --scan --units 6,7,8 只读扫描题型与缺答案清单，写 data\scan.json（不提交）
   AutoLearn-cli.exe --bank              查看答案库统计
   AutoLearn-cli.exe --import a.json     导入答案（JSON 数组或 CSV：unit,section,idx,prompt,answer）
+
+v2.3 变更：
+  · 刷完自动补学时：点「开始」= 先刷完所选单元未打勾的题，再自动把每个单元的学习时长
+    补到 60 分钟（平台口径：单元内各项「用时」之和；只打开学习页停留，不提交、不改成绩）。
+    界面可用「刷完自动补学时」开关关掉，也可以中途终止，已加的时长平台会记住。
 
 v2.2 变更：
   · 取消「本次运行时长上限」：界面已删掉该选项，点「开始」就一刷到底，
@@ -146,7 +151,7 @@ v1.9 新增：
 async function menu() {
   const driver = require('./driver');
   const { cfg } = require('./config');
-  console.log('\n========== 自动学习助手 v2.2（字符菜单） ==========');
+  console.log('\n========== 自动学习助手 v' + require('./config').VERSION + '（字符菜单） ==========');
   for (;;) {
     console.log('\n当前作答模式：' + modeLabel(cfg.answerMode) + (cfg.answerMode === 'objective' ? '（问答页会跳过）' : '（问答页也会作答）'));
     console.log('请选择要执行的操作：');

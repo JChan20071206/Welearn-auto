@@ -293,6 +293,9 @@ async function runBatch(opts) {
   // 配置里的旧值不再参与运行（否则升级后还会莫名停在中途）
   const maxItems = Number(opts.maxItems) > 0 ? Math.round(Number(opts.maxItems)) : 0;
   const stopPct = Number(opts.stopAtPct) > 0 ? Math.min(100, Math.max(0, Math.round(Number(opts.stopAtPct)))) : 0;
+  // v2.3 补学时：opts.study 可覆盖（界面开关），0 = 本次不补
+  const studyTarget = opts.study === false ? 0
+    : Math.max(0, Math.round(Number(opts.studyTarget != null ? opts.studyTarget : cfg.studyTargetMinutes) || 0));
   let dayCount = dayTally();
   healCount = 0;
   const t0 = Date.now();
@@ -464,6 +467,8 @@ async function runBatch(opts) {
       log('进度已保存，下次运行会从剩下未打勾的项继续。');
     } else {
       await reportTail(lastRows, units);
+      // v2.3 刷完之后自动补学时：题目刷完 = 再保证各单元学习时长达标
+      if (studyTarget > 0) await topUpStudy(units, studyTarget);
     }
   } catch (e) {
     log('收尾阶段出错（进度已保存）：' + ((e && e.message) || e), 'error');
@@ -476,6 +481,30 @@ async function runBatch(opts) {
     if (state.running) setState({ running: false, phase: 'idle', endedAt: Date.now(), current: null, stopReason: stopReason });
   }
   return 0;
+}
+
+// v2.3 补学时阶段：题目刷完后，把各单元的平台「学习时长」补到目标分钟数
+// 只打开学习页停留（平台按真实墙钟 1:1 记用时），不提交、不改动作答，因此不影响成绩
+async function topUpStudy(units, targetMin) {
+  const study = require('./study');
+  setState({ phase: 'study', current: { name: '补学时：核对各单元学习时长…', sco: '' } });
+  log('=== 补学时阶段（目标 ' + targetMin + ' 分钟/单元）===');
+  try {
+    const r = await study.farmTime({
+      units: units,
+      targetMin: targetMin,
+      sliceSec: cfg.studySliceSeconds,
+      abort: abort,
+      log: log,
+      onTick: info => setState({ phase: 'study', current: { name: '补学时 · U' + info.unit + ' 还差 ' + study.fmt(info.gap) + ' · ' + info.label, sco: '' } })
+    });
+    if (r && r.reached) log('学习时长已全部达标 ✅');
+    else if (r) log('学习时长未全部达标：已加的时长时间平台已记录，下次点「开始」会接着补', 'warn');
+  } catch (e) {
+    log('补学时阶段出错（不影响已刷的题）：' + ((e && e.message) || e), 'error');
+  } finally {
+    setState({ current: null });
+  }
 }
 
 // 收尾对账：以平台目录为准，报告仍未打勾的项与原因
