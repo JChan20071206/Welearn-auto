@@ -96,7 +96,7 @@ async function farmTime(opts) {
   let gained = 0;
 
   while (!(abort && abort.isStopped())) {
-    const open = want.filter(u => targetSec - per[u].sec > 30);
+    const open = want.filter(u => targetSec - per[u].sec > 5);
     if (!open.length) break;
     // 缺口最大的单元优先
     open.sort((a, b) => (targetSec - per[b].sec) - (targetSec - per[a].sec));

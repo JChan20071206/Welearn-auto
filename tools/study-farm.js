@@ -104,7 +104,7 @@ async function openItem(c, sco, ms) {
     if (Date.now() - t0 > budgetMs) { log('达到本次预算，先停（重跑接着补）'); break; }
 
     // 挑缺口最大的单元
-    const open = want.filter(u => targetSec - per[u].sec > 30);
+    const open = want.filter(u => targetSec - per[u].sec > 5);
     if (!open.length) { log('全部达标，收工'); break; }
     open.sort((a, b) => (targetSec - per[b].sec) - (targetSec - per[a].sec));
     const u = open[0];
