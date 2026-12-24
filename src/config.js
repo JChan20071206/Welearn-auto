@@ -18,7 +18,7 @@ const PROFILE = path.join(ROOT, 'profile');
 
 for (const d of [DATA, LOGS, PROFILE]) { try { fs.mkdirSync(d, { recursive: true }); } catch (e) { } }
 
-const VERSION = '2.3';
+const VERSION = '2.4';
 
 const DEFAULTS = {
   // v2.1 分发版不再写死某人的课程/班级：首次运行由界面「扫描课程」选择后写回 config.json

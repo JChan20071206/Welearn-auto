@@ -29,6 +29,7 @@ const STATUS_TEXT = {
   unknown_structure: '未知题型结构（下一轮自动重试）',
   aborted: '已终止（该题未完成）',
   launch_fail: '打开失败（题目入口异常）',
+  login_lost: '登录已失效（页面被重定向到登录页，请重新登录后再点「开始」）',
   load_fail: '页面加载失败',
   no_body: '页面结构异常',
   error: '处理异常'
@@ -36,7 +37,7 @@ const STATUS_TEXT = {
 
 // 结果好坏：用于界面着色
 const GOOD = new Set(['submitted', 'passive']);
-const BAD = new Set(['error', 'launch_fail', 'load_fail', 'no_body', 'incomplete', 'map_fail', 'no_submit', 'unknown_structure']);
+const BAD = new Set(['error', 'launch_fail', 'login_lost', 'load_fail', 'no_body', 'incomplete', 'map_fail', 'no_submit', 'unknown_structure']);
 
 // ---------------- 运行状态 ----------------
 const state = {
@@ -396,6 +397,14 @@ async function runBatch(opts) {
             processed--;
             stopReason = '已终止（' + abort.state.reason + '）';
             log('   当前题目未完成，已放弃，不计入本次处理');
+            setState({ index: state.items.length });
+            break;
+          }
+          // 登录态中途失效：后续每一项都只会白等失败，直接中止并让用户重新登录
+          if (r.status === 'login_lost') {
+            processed--;
+            stopReason = '登录已失效';
+            log('   登录已失效：学习浏览器被重定向到登录页（可能是会话过期或在别处登录被踢）。请在浏览器里重新登录后再点「开始」，已完成的进度已保存', 'error');
             setState({ index: state.items.length });
             break;
           }

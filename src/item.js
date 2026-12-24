@@ -41,7 +41,7 @@ async function runItem(opts) {
     try {
       fs.mkdirSync(SHOTS, { recursive: true });
       const tabs = await list();
-      const t = tabs.find(x => /sco=ITEM-/.test(x.url)) || tabs.find(x => /course_info\.aspx/i.test(x.url));
+      const t = tabs.find(x => /sco=ITEM-/.test(x.url)) || tabs.find(x => /course_info\.aspx/i.test(x.url)) || tabs[0];
       if (!t) return;
       const ts = new Date().toISOString().replace(/[-:T]/g, '').replace(/\..*$/, '');
       const file = path.join(SHOTS, ts + '-U' + (unit == null ? 'x' : unit) + '-' + label + '.png');
@@ -51,15 +51,65 @@ async function runItem(opts) {
   };
 
   // 1) 目录页点击该行（走官方启动路径，才会正确上报）
+  // 打开失败自愈：目录标签中途被踢回登录页 / 离开目录 / 新开的标签还没渲染完时，
+  // 旧版只导航一次、固定等 6 秒，找不到就判「打开失败」，之后每一项都重复失败。
+  // 这里改为：先确保目录页真的渲染出单元面板 → 展开 → 找条目，最多 3 轮；
+  // 被重定向到登录页则单独返回 login_lost（driver 会中止批次并提示重新登录）。
   const catTab = await cdp.ensureTab(/course_info\.aspx/i, CAT);
   let c = await cdp.connect(catTab.webSocketDebuggerUrl);
-  const cur = await c.js('location.href', 5000);
-  if (!/course_info\.aspx/.test(cur || '')) { await c.cmd('Page.navigate', { url: CAT }, 8000); await sleep(6000); }
-  await c.js(`(()=>{[...document.querySelectorAll('h4.panel-title')].forEach(h=>{const a=h.querySelector('a[href^="#collapse"]');if(a){const p=document.querySelector(a.getAttribute('href'));if(p&&!p.classList.contains('in'))a.click();}});return 'ok'})()`, 8000);
-  await sleep(1000);
-  const clicked = await c.js(`(()=>{const li=[...document.querySelectorAll('li[onclick]')].find(x=>(x.getAttribute('onclick')||'').includes(${JSON.stringify(sco)}));if(!li)return 'not-found';li.click();return 'clicked'})()`, 8000);
-  c.close();
-  if (clicked !== 'clicked') { out('LAUNCH_FAIL ' + clicked); await shot('launch_fail'); return { status: 'launch_fail' }; }
+  const EXPAND = `(()=>{[...document.querySelectorAll('h4.panel-title')].forEach(h=>{const a=h.querySelector('a[href^="#collapse"]');if(a){const p=document.querySelector(a.getAttribute('href'));if(p&&!p.classList.contains('in'))a.click();}});return 'ok'})()`;
+  const PICK = `(()=>{const li=[...document.querySelectorAll('li[onclick]')].find(x=>(x.getAttribute('onclick')||'').includes(${JSON.stringify(sco)}));if(!li)return 'not-found';li.click();return 'clicked'})()`;
+  const hrefNow = async () => { try { return String((await c.js('location.href', 4000)) || ''); } catch (e) { return ''; } };
+  const isLoginUrl = h => /login|signin|passport/i.test(h);
+  let clicked = 'not-found';
+  let loginLost = false;
+  for (let round = 0; round < 3 && clicked !== 'clicked' && !loginLost; round++) {
+    let href = await hrefNow();
+    if (isLoginUrl(href)) { loginLost = true; break; }
+    // 不在目录页（about:blank / 别的页面）：回到课程目录
+    if (!/course_info\.aspx/i.test(href)) {
+      try { await c.cmd('Page.navigate', { url: CAT }, 8000); } catch (e) { }
+    }
+    // 等目录真正渲染出来：URL 是 course_info.aspx 且出现单元面板
+    const waitMs = round === 0 ? 15000 : 8000;
+    const t0 = Date.now();
+    let ready = false;
+    while (Date.now() - t0 < waitMs) {
+      await sleep(800);
+      href = await hrefNow();
+      if (isLoginUrl(href)) { loginLost = true; break; }
+      if (/course_info\.aspx/i.test(href)) {
+        let stt = '';
+        try {
+          // 未登录时目录 URL 也可能 200 返回带登录框的页面：用和 catalog.loggedIn 相同的口径识别
+          stt = await c.js(`(()=>{if(document.querySelector('h4.panel-title'))return 'ready';const t=document.body?document.body.innerText:'';if(/密码|Sign in|Log in/i.test(t)&&!/退出/.test(t))return 'login';return 'wait'})()`, 5000);
+        } catch (e) { }
+        if (stt === 'ready') { ready = true; break; }
+        if (stt === 'login') { loginLost = true; break; }
+      }
+    }
+    if (loginLost || !ready) continue;
+    try { await c.js(EXPAND, 8000); } catch (e) { }
+    await sleep(800);
+    clicked = await c.js(PICK, 8000);
+  }
+  if (loginLost) {
+    out('LOGIN_LOST 目录页被重定向到登录页（登录态已失效）');
+    try { c.close(); } catch (e) { }
+    await shot('login_lost');
+    return { status: 'login_lost' };
+  }
+  if (clicked !== 'clicked') {
+    let diag = '';
+    try {
+      diag = JSON.stringify(await c.js(`(()=>{const l=[...document.querySelectorAll('li[onclick]')];return {href:location.href.slice(0,90),panels:document.querySelectorAll('h4.panel-title').length,rows:l.length,items:l.filter(x=>/ITEM-/.test(x.getAttribute('onclick')||'')).length,title:(document.title||'').slice(0,30)}})()`, 5000));
+    } catch (e) { }
+    out('LAUNCH_FAIL ' + clicked + (diag ? ' 诊断=' + diag : ''));
+    try { c.close(); } catch (e) { }
+    await shot('launch_fail');
+    return { status: 'launch_fail' };
+  }
+  try { c.close(); } catch (e) { }
 
   let ok = false;
   for (let i = 0; i < 25; i++) { await sleep(1000); const t = (await list()).find(x => x.id === catTab.id); if (t && /sco=ITEM-/.test(t.url)) { ok = true; break; } }
@@ -70,6 +120,15 @@ async function runItem(opts) {
   c = await cdp.connect(tab.webSocketDebuggerUrl);
   const FRAME = `const f=document.querySelector('iframe[name=contentFrame]');const d=f?f.contentDocument:document;`;
   const js = c.js;
+
+  // v2.4 答题前必须把标签页带到前台：CDP 的 Input.dispatchMouseEvent 在后台标签页（document.hidden=true）
+  // 不会触发页面的 mousedown/focusin/click —— 词库空点不开 picker，options.currentFocus 一直为空，
+  // options.toggle 直接 no-op。实测红色项中的词库题全空/全 MISMATCH 就是这个原因。
+  try {
+    await c.cmd('Page.bringToFront', {}, 4000);
+    const fg = await js(`JSON.stringify({hidden:document.hidden,vis:document.visibilityState,focus:document.hasFocus()})`, 4000);
+    out('FRONT ' + fg);
+  } catch (e) { out('FRONT_FAIL ' + e.message); }
 
   const netLog = [];
   if (opts.net) {
@@ -453,6 +512,23 @@ async function runItem(opts) {
   if (bank.length) {
     out('BANK n=' + bank.length);
     const nb = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    // v2.4 词库是否允许同一个词重复使用：读页面 Angular scope 的 options.multi。
+    // multi=true 时不能按 used 去重，否则重复的 key 会 NO_MATCH（U2F/U5D/U6E/U7D/U7G 全是 multi=true）。
+    let bankMulti = false;
+    try {
+      const mv = await js(`(()=>{${FRAME}try{const ng=f.contentWindow.angular;if(!ng)return 'na';const rs=ng.element(d.body).injector().get('$rootScope');const arr=[];const seen=new Set();const walk=s=>{if(!s||seen.has(s.$id))return;seen.add(s.$id);arr.push(s);let ch=s.$$childHead;while(ch){walk(ch);ch=ch.$$nextSibling}};walk(rs);const os=arr.find(s=>s.options&&typeof s.options.toggle==='function');return os?String(!!os.options.multi):'na'}catch(e){return 'err'}})()`, 8000);
+      bankMulti = String(mv).trim() === 'true';
+      out('BANK multi=' + JSON.stringify(mv) + ' -> ' + bankMulti);
+    } catch (e) { out('BANK multi 读取失败：' + e.message); }
+    // v2.4 读 options 控制器的实时状态：只有 currentFocus 才是 toggle 真正写入的目标空。
+    // 事故复盘（U7D 83%）：点击 blank2 后焦点没切过去，currentFocus 仍是 blank1，
+    // 于是选 "not a main idea" 把 blank1 已填对的 "2" 覆写了（日志还显示 BANK 1 "2" OK）。
+    // 选择前必须核对 currentFocus；不在目标空就绝不点选项。
+    const optStateExpr = `(()=>{${FRAME}try{const ng=f.contentWindow.angular;if(!ng)return '{}';const rs=ng.element(d.body).injector().get('$rootScope');const arr=[];const seen=new Set();const walk=s=>{if(!s||seen.has(s.$id))return;seen.add(s.$id);arr.push(s);let ch=s.$$childHead;while(ch){walk(ch);ch=ch.$$nextSibling}};walk(rs);const os=arr.find(s=>s.options&&typeof s.options.toggle==='function');if(!os)return '{}';return JSON.stringify({cur:String(os.options.currentFocus||''),vis:!!os.options.pickerVisible,multi:!!os.options.multi})}catch(e){return '{}'}})()`;
+    const readOpt = async () => { try { return JSON.parse(await js(optStateExpr, 8000) || '{}'); } catch (e) { return {}; } };
+    const blankIds = JSON.parse(await js(`(()=>{${FRAME}return JSON.stringify([...d.querySelectorAll('et-blank')].map(e=>e.id||''))})()`, 8000) || '[]');
+    // currentFocus 可能是完整 id（uc3b..._0），也可能是短后缀（_0）
+    const focusOn = (st, i) => { const want = blankIds[i - 1] || ''; const cur = String((st && st.cur) || ''); return !!cur && !!want && (cur === want || cur.endsWith(want) || want.endsWith(cur)); };
     // v2.1 先算「空 → 选项」对应关系，再统一填：
     //   ① 完全一致 ② 包含 ③ 骨架近似（平台 key 可能是缩写：pblctn / rqstd info）
     //   ④ 最后把「剩下的空」和「没用到的选项」一一配对（空数与选项数相等时几乎必然正确）
@@ -462,12 +538,12 @@ async function runItem(opts) {
     for (const m of ometa) {
       const key = m.key;
       if (!key) { pending.push(m); continue; }
-      let hit = bank.find(b => !used.has(b.i) && nb(b.txt) === nb(key))
-        || bank.find(b => !used.has(b.i) && (nb(b.txt).includes(nb(key)) || nb(key).includes(nb(b.txt))));
+      let hit = bank.find(b => (bankMulti || !used.has(b.i)) && nb(b.txt) === nb(key))
+        || bank.find(b => (bankMulti || !used.has(b.i)) && (nb(b.txt).includes(nb(key)) || nb(key).includes(nb(b.txt))));
       if (!hit) {
         let best = null, bs = 0.6;
         for (const b of bank) {
-          if (used.has(b.i)) continue;
+          if (!bankMulti && used.has(b.i)) continue;
           const s2 = sc2f(key, b.txt);
           if (s2 > bs) { bs = s2; best = b; }
         }
@@ -480,39 +556,36 @@ async function runItem(opts) {
       else { pending.push(m); out('BANK ' + m.i + ' NO_MATCH ' + JSON.stringify(key)); }
     }
     const free = bank.filter(b => !used.has(b.i));
-    if (pending.length && free.length === pending.length) {
+    if (!bankMulti && pending.length && free.length === pending.length) {
       pending.forEach((m, k) => {
         assign.set(m.i, free[k]);
         out('BANK ' + m.i + ' 剩余配对 -> ' + JSON.stringify(free[k].txt));
       });
     }
-    for (const m of ometa) {
-      const i = m.i;
-      const tgt = assign.get(i);
-      const key = tgt ? tgt.txt : (m.key || '');
-      let curv = await js(`(()=>{${FRAME}const b=[...d.querySelectorAll('span.blank')][${i - 1}];return b?b.textContent.trim():''})()`, 8000);
-      if (curv && nb(curv) === nb(key)) { out('BANK ' + i + ' kept'); continue; }
-      if (m.kind === 'ce') {
-        if (curv) { out('BANK ' + i + ' has-text ' + JSON.stringify(curv)); continue; }
-        await js(`(()=>{${FRAME}let el=[...d.querySelectorAll('span.blank')][${i - 1}];if(!el){const eb=[...d.querySelectorAll('et-blank')][${i - 1}];el=eb&&(eb.querySelector('[contenteditable]')||eb)}if(el){el.scrollIntoView({block:'center'});el.focus()}})()`, 8000);
-        await sleep(150);
-        await c.cmd('Input.insertText', { text: key }, 5000);
-        await sleep(200);
-        curv = await js(`(()=>{${FRAME}const b=[...d.querySelectorAll('span.blank')][${i - 1}];if(b)return b.textContent.trim();const eb=[...d.querySelectorAll('et-blank')][${i - 1}];if(eb){const ce=eb.querySelector('[contenteditable]');if(ce)return ce.textContent.trim()}return ''})()`, 8000);
-        out('BANK ' + i + ' ' + JSON.stringify(curv) + ' ' + (nb(curv) === nb(key) ? 'OK' : 'MISMATCH'));
-        continue;
-      }
-      if (!tgt) { out('BANK ' + i + ' SKIP 无匹配选项'); continue; }
-      const idx = tgt.i;
+    // v2.4 填一个词库空：点空 → 确认 options.currentFocus 真的指到这个空 → 再点选项 → 读值。
+    // 焦点校验是必须的（见上方 U7D 事故）：不在目标空上就绝不点选项，只重试。
+    const fillBankBlank = async (i, key, idx) => {
+      const readCurv = async () => await js(`(()=>{${FRAME}const b=[...d.querySelectorAll('span.blank')][${i - 1}];return b?b.textContent.trim():''})()`, 8000);
+      let curv = await readCurv();
       for (let a = 0; a < 4; a++) {
-        await c.cmd('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }, 2000);
-        await c.cmd('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }, 2000);
-        await sleep(120);
+        for (let e = 0; e < 4; e++) {
+          await c.cmd('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }, 2000);
+          await c.cmd('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }, 2000);
+          await sleep(100);
+        }
         const rc = JSON.parse(await js(`(()=>{${FRAME}const b=[...d.querySelectorAll('span.blank')][${i - 1}];if(!b)return 'null';b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect();const fr=f.getBoundingClientRect();return JSON.stringify({x:r.left+fr.left+r.width/2,y:r.top+fr.top+r.height/2})})()`, 8000) || 'null');
         if (!rc) break;
         await c.cmd('Input.dispatchMouseEvent', { type: 'mousePressed', x: rc.x, y: rc.y, button: 'left', clickCount: 1 }, 2500);
         await c.cmd('Input.dispatchMouseEvent', { type: 'mouseReleased', x: rc.x, y: rc.y, button: 'left', clickCount: 1 }, 2500);
         await sleep(450);
+        let ost = await readOpt();
+        if (!focusOn(ost, i)) {
+          // 点击没把焦点带过来（被遮挡/竞态）：直接 focus 目标 span，触发页面自己的 focus 监听后再看
+          await js(`(()=>{${FRAME}const b=[...d.querySelectorAll('span.blank')][${i - 1}];if(b)b.focus()})()`, 8000);
+          await sleep(300);
+          ost = await readOpt();
+        }
+        if (!focusOn(ost, i)) { out('BANK ' + i + ' FOCUS_FAIL ' + JSON.stringify(ost) + ' 目标=' + (blankIds[i - 1] || '')); continue; }
         // 面板里的选项文本可能与 key 不完全一致（如 "cllpsd (collapsed)"），按相似度选最优项再点
         const leaves = JSON.parse(await js(`(()=>{${FRAME}const pn=[...d.querySelectorAll('.optionsPicker')].find(e=>e.offsetParent!==null);if(!pn)return '[]';const lv=[...pn.querySelectorAll('*')].filter(e=>e.children.length===0&&e.textContent.trim());return JSON.stringify(lv.map((e,i)=>({i:i,text:e.textContent.trim()})))})()`, 8000) || '[]');
         let pick = -1;
@@ -534,17 +607,58 @@ async function runItem(opts) {
           }
         }
         await sleep(400);
-        curv = await js(`(()=>{${FRAME}const b=[...d.querySelectorAll('span.blank')][${i - 1}];return b?b.textContent.trim():''})()`, 8000);
+        curv = await readCurv();
         if (curv && nb(curv) === nb(key)) break;
       }
-      if (!curv && tgt) {
-        // 面板点选没生效时，直接点隐藏词库里的对应项（部分页面面板只做展示）
-        await js(`(()=>{${FRAME}const li=[...d.querySelectorAll('et-options li')][${idx}];if(li)li.click()})()`, 8000);
-        await sleep(600);
-        curv = await js(`(()=>{${FRAME}const b=[...d.querySelectorAll('span.blank')][${i - 1}];return b?b.textContent.trim():''})()`, 8000);
+      if (!(curv && nb(curv) === nb(key))) {
+        // 面板点选没生效时，直接点隐藏词库里的对应项（部分页面面板只做展示）；同样先确认焦点在目标空
+        if (focusOn(await readOpt(), i)) {
+          await js(`(()=>{${FRAME}const li=[...d.querySelectorAll('et-options li')][${idx}];if(li)li.click()})()`, 8000);
+          await sleep(600);
+          curv = await readCurv();
+        }
       }
+      return curv;
+    };
+    for (const m of ometa) {
+      const i = m.i;
+      const tgt = assign.get(i);
+      const key = tgt ? tgt.txt : (m.key || '');
+      let curv = await js(`(()=>{${FRAME}const b=[...d.querySelectorAll('span.blank')][${i - 1}];return b?b.textContent.trim():''})()`, 8000);
+      if (curv && nb(curv) === nb(key)) { out('BANK ' + i + ' kept'); continue; }
+      if (m.kind === 'ce') {
+        if (curv) { out('BANK ' + i + ' has-text ' + JSON.stringify(curv)); continue; }
+        await js(`(()=>{${FRAME}let el=[...d.querySelectorAll('span.blank')][${i - 1}];if(!el){const eb=[...d.querySelectorAll('et-blank')][${i - 1}];el=eb&&(eb.querySelector('[contenteditable]')||eb)}if(el){el.scrollIntoView({block:'center'});el.focus()}})()`, 8000);
+        await sleep(150);
+        await c.cmd('Input.insertText', { text: key }, 5000);
+        await sleep(200);
+        curv = await js(`(()=>{${FRAME}const b=[...d.querySelectorAll('span.blank')][${i - 1}];if(b)return b.textContent.trim();const eb=[...d.querySelectorAll('et-blank')][${i - 1}];if(eb){const ce=eb.querySelector('[contenteditable]');if(ce)return ce.textContent.trim()}return ''})()`, 8000);
+        out('BANK ' + i + ' ' + JSON.stringify(curv) + ' ' + (nb(curv) === nb(key) ? 'OK' : 'MISMATCH'));
+        continue;
+      }
+      if (!tgt) { out('BANK ' + i + ' SKIP 无匹配选项'); continue; }
+      curv = await fillBankBlank(i, key, tgt.i);
       const okB = curv && (nb(curv) === nb(key) || nb(key).includes(nb(curv)) || sc2f(curv, key) >= 0.8);
       out('BANK ' + i + ' ' + JSON.stringify(curv) + ' ' + (okB ? 'OK' : 'MISMATCH'));
+    }
+    // v2.4 末检：multi=true 时 toggle 不做去重/清理，错位焦点会把已填对的空悄悄覆盖。
+    // 填完后再逐空核对，被改错的再重填（fillBankBlank 自带焦点校验）；最多核对 2 轮。
+    for (let round = 1; round <= 2; round++) {
+      const afterTexts = JSON.parse(await js(`(()=>{${FRAME}return JSON.stringify([...d.querySelectorAll('span.blank')].map(b=>b.textContent.trim()))})()`, 8000) || '[]');
+      const badMs = ometa.filter(m => {
+        const tgt = assign.get(m.i);
+        if (!tgt || m.kind === 'ce') return false;
+        const key = tgt.txt;
+        return nb(afterTexts[m.i - 1] || '') !== nb(key);
+      });
+      if (!badMs.length) break;
+      for (const m of badMs) {
+        const tgt = assign.get(m.i);
+        const key = tgt.txt;
+        out('BANK ' + m.i + ' 末检错值 ' + JSON.stringify(afterTexts[m.i - 1] || '') + ' 应为 ' + JSON.stringify(key) + ' → 重填');
+        const fixed = await fillBankBlank(m.i, key, tgt.i);
+        out('BANK ' + m.i + ' 末检重填 ' + JSON.stringify(fixed) + ' ' + (nb(fixed) === nb(key) ? 'OK' : 'FAIL'));
+      }
     }
   }
 

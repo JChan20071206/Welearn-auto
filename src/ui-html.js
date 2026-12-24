@@ -251,7 +251,7 @@ td.idx{color:var(--faint);font-variant-numeric:tabular-nums;text-align:right}
 .hcell.passive{background:#8fb9a3}
 .hcell.locked{background:#7a90a6}
 .hcell.manual,.hcell.writing,.hcell.need_answer,.hcell.subjective_skip{background:#dfc27f}
-.hcell.incomplete,.hcell.map_fail,.hcell.no_submit,.hcell.error,.hcell.load_fail,.hcell.launch_fail,.hcell.no_body,.hcell.unknown_structure{background:#cf6e62}
+.hcell.incomplete,.hcell.map_fail,.hcell.no_submit,.hcell.error,.hcell.load_fail,.hcell.launch_fail,.hcell.login_lost,.hcell.no_body,.hcell.unknown_structure{background:#cf6e62}
 .hlegend{margin-top:9px;font-size:10.5px;color:var(--faint);display:flex;gap:14px;flex-wrap:wrap}
 .hloading{font-size:11.5px;color:var(--faint)}
 .hlegend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
@@ -297,7 +297,7 @@ td.idx{color:var(--faint);font-variant-numeric:tabular-nums;text-align:right}
       </svg>
     </div>
     <div class="brand">AutoLearn</div>
-    <div class="vtag" id="ver">v2.3</div>
+    <div class="vtag" id="ver">v2.4</div>
     <div class="hright">
       <button class="linkish" id="btnHelp">新手引导</button>
       <div class="clock" id="clock"></div>
@@ -473,13 +473,13 @@ td.idx{color:var(--faint);font-variant-numeric:tabular-nums;text-align:right}
   var $ = function(id){ return document.getElementById(id); };
   var S = {running:false};
   var OK = {submitted:1, passive:1};
-  var BAD = {error:1, launch_fail:1, load_fail:1, no_body:1, incomplete:1, map_fail:1, no_submit:1};
+  var BAD = {error:1, launch_fail:1, login_lost:1, load_fail:1, no_body:1, incomplete:1, map_fail:1, no_submit:1};
   var ATTENTION = {need_answer:1, subjective_skip:1, manual:1, writing:1, incomplete:1, map_fail:1, no_submit:1, error:1, launch_fail:1, load_fail:1, no_body:1};
   var SHORT = {
     submitted:'已提交', passive:'仅学习', locked:'已完成',
     writing:'写作/口语', need_answer:'缺答案', subjective_skip:'问答页跳过',
     manual:'需人工', incomplete:'有空未填', map_fail:'答案未匹配',
-    no_submit:'无提交按钮', launch_fail:'打开失败', load_fail:'加载失败',
+    no_submit:'无提交按钮', launch_fail:'打开失败', load_fail:'加载失败', login_lost:'登录失效',
     no_body:'页面异常', error:'异常', aborted:'已终止'
   };
   var UNIT_MAX = 8;
